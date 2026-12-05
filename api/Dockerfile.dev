@@ -1,0 +1,21 @@
+FROM node:24-alpine
+
+# OpenSSL pour Prisma + activation de Corepack pour avoir pnpm nativement
+RUN apk add --no-cache openssl && corepack enable
+
+WORKDIR /app
+
+# On copie package.json et pnpm-lock.yaml pour profiter du cache Docker
+COPY package.json pnpm-lock.yaml* ./
+
+# Installation rapide via pnpm
+RUN pnpm install
+
+# Copie du schéma Prisma (s'il existe déjà) pour générer le client TypeScript
+COPY prisma ./prisma/
+RUN pnpm prisma generate || true
+
+EXPOSE 3000
+
+# Lance NestJS en mode watch avec pnpm
+CMD ["pnpm", "run", "start:dev"]

@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: maelys-project-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: devuser
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_DB: m-projet-db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devuser -d almahal_dev"]
+      interval: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.dev
+    container_name: maelys-project-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./api/.env.local
+    volumes:
+      # Synchronise ton code local avec le conteneur en temps réel
+      - ./api:/app
+      # Empêche ton dossier node_modules local (souvent vide ou Windows) d'écraser celui du conteneur Linux
+      - /app/node_modules
+
+volumes:
+  pgdata_dev:
