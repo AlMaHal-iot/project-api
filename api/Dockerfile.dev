@@ -6,13 +6,13 @@ RUN apk add --no-cache openssl && corepack enable
 WORKDIR /app
 
 # On copie package.json et pnpm-lock.yaml pour profiter du cache Docker
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml ./
 
 # Installation rapide via pnpm
 RUN pnpm install
 
 # Copie du schéma Prisma (s'il existe déjà) pour générer le client TypeScript
-COPY prisma ./prisma/
+COPY ./src/prisma ./src/prisma/
 RUN pnpm prisma generate || true
 
 EXPOSE 3000

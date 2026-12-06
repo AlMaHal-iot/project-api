@@ -10,9 +10,9 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata_dev:/var/lib/postgresql/data
+      -  pgdata_dev:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U devuser -d almahal_dev"]
+      test: ["CMD-SHELL", "pg_isready -U devuser -d m-projet-db"]
       interval: 5s
       retries: 5
 
