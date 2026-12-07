@@ -1,132 +1,208 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# API NestJS — guide de développement
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Ce dossier contient l’API du projet. Elle est développée avec [NestJS](https://docs.nestjs.com/), TypeScript, PostgreSQL et [Drizzle ORM](https://orm.drizzle.team/).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Le développement local se fait uniquement avec Docker : il n’est pas nécessaire d’installer Node.js, pnpm ou PostgreSQL sur votre ordinateur.
 
-## Description
+## Prérequis
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Installez seulement :
 
-## Project setup
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré avant de lancer le projet ;
+- Git, pour récupérer le dépôt.
 
-```bash
-$ pnpm install
+Les commandes Docker ci-dessous doivent être exécutées depuis la racine du dépôt, c’est-à-dire le dossier qui contient `docker-compose.dev.yml`.
+
+## Démarrer le projet
+
+### 1. Préparer le fichier d’environnement
+
+Le fichier `api/.env` est utilisé notamment par Drizzle Studio. S’il n’existe pas encore, copiez le modèle :
+
+```powershell
+Copy-Item api/.env.example api/.env
 ```
 
-## Compile and run the project
+Pour le développement Docker, la connexion réellement utilisée par l’API est configurée dans Compose. Elle pointe vers le service PostgreSQL `db` (et non vers `localhost`).
 
-```bash
-# development
-$ pnpm run start
+### 2. Construire et lancer les conteneurs
 
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+```powershell
+docker compose -f docker-compose.dev.yml up --build
 ```
 
-## Run tests
+Cette commande démarre :
 
-```bash
-# unit tests
-$ pnpm run test
+- PostgreSQL sur `localhost:5432` ;
+- l’API NestJS sur `http://localhost:3000` ;
+- le rechargement automatique lorsque les fichiers du dossier `api` changent.
 
-# e2e tests
-$ pnpm run test:e2e
+La première construction peut prendre quelques minutes. Les fois suivantes, Docker réutilise son cache.
 
-# test coverage
-$ pnpm run test:cov
+Pour lancer les conteneurs en arrière-plan :
+
+```powershell
+docker compose -f docker-compose.dev.yml up --build -d
 ```
 
-## Deployment
+Pour arrêter les conteneurs :
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+```powershell
+docker compose -f docker-compose.dev.yml down
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Vérifier que l’API fonctionne
 
-## Observability
+Dans un navigateur, ouvrez [http://localhost:3000](http://localhost:3000).
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+Vous pouvez aussi utiliser PowerShell :
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
+```powershell
+Invoke-RestMethod http://localhost:3000
+Invoke-RestMethod http://localhost:3000/users
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+L’endpoint `/` renvoie actuellement `Hello World!`. L’endpoint `/users` lit les utilisateurs dans PostgreSQL.
 
-Or do it by hand:
+## Commandes utiles
 
-```bash
-$ pnpm install @nestjs/observe
+Toutes les commandes applicatives s’exécutent dans le conteneur `api`. Il n’est donc pas nécessaire d’utiliser `pnpm` directement sur la machine hôte.
+
+### Voir les logs
+
+```powershell
+docker compose -f docker-compose.dev.yml logs -f api
+docker compose -f docker-compose.dev.yml logs -f db
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+### Exécuter une commande pnpm
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```powershell
+docker compose -f docker-compose.dev.yml exec api pnpm run lint
+docker compose -f docker-compose.dev.yml exec api pnpm run test
+docker compose -f docker-compose.dev.yml exec api pnpm run test:e2e
+```
 
-## Resources
+Si les conteneurs ne sont pas déjà démarrés, utilisez `run --rm` :
 
-Check out a few resources that may come in handy when working with NestJS:
+```powershell
+docker compose -f docker-compose.dev.yml run --rm api pnpm run build
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### Formater le code
 
-## Support
+```powershell
+docker compose -f docker-compose.dev.yml exec api pnpm run format
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Après modification des fichiers TypeScript, NestJS recharge normalement l’application automatiquement. Si ce n’est pas le cas, relancez le service :
 
-## Stay in touch
+```powershell
+docker compose -f docker-compose.dev.yml restart api
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Base de données et Drizzle
 
-## License
+La base PostgreSQL de développement est persistée dans le volume Docker `pgdata_dev`. Elle est accessible depuis l’API avec :
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```text
+postgresql://devuser:devpassword@db:5432/m-projet-db
+```
+
+Dans le code, le schéma est défini dans `api/src/database/schema/index.ts`.
+
+### Créer ou appliquer les changements de schéma
+
+Après avoir modifié le schéma Drizzle, générez une migration :
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api pnpm run db:generate
+```
+
+Puis appliquez les migrations :
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api pnpm run db:migrate
+```
+
+Pour synchroniser directement le schéma avec la base de développement, sans générer de migration :
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api pnpm run db:push
+```
+
+Utilisez plutôt les migrations pour un changement qui doit être conservé et partagé avec l’équipe.
+
+### Ouvrir Drizzle Studio
+
+Lancez le profil `tools` :
+
+```powershell
+docker compose -f docker-compose.dev.yml --profile tools up drizzle-studio
+```
+
+Puis ouvrez [http://localhost:4983](http://localhost:4983). Pour arrêter Studio, utilisez `Ctrl+C` ou :
+
+```powershell
+docker compose -f docker-compose.dev.yml --profile tools down
+```
+
+## Organisation du code
+
+```text
+api/
+├── src/
+│   ├── main.ts                  # Démarrage de l’application
+│   ├── app.module.ts            # Module principal et connexion Drizzle
+│   ├── app.controller.ts        # Routes HTTP actuelles
+│   └── database/schema/index.ts  # Tables PostgreSQL
+├── test/                         # Tests end-to-end
+├── Dockerfile.dev                # Image Docker de développement
+└── package.json                  # Scripts exécutés dans le conteneur
+```
+
+Pour ajouter une fonctionnalité NestJS, créez généralement un module, un contrôleur et un service dans `src/`. Un contrôleur expose les routes HTTP ; un service contient la logique métier ; le schéma Drizzle décrit les tables et leurs relations.
+
+## Tests
+
+Les tests unitaires et end-to-end sont exécutables depuis Docker :
+
+```powershell
+docker compose -f docker-compose.dev.yml run --rm api pnpm run test
+docker compose -f docker-compose.dev.yml run --rm api pnpm run test:e2e
+docker compose -f docker-compose.dev.yml run --rm api pnpm run test:cov
+```
+
+## Problèmes fréquents
+
+### `localhost` ne fonctionne pas dans `DATABASE_URL`
+
+Depuis le conteneur API, PostgreSQL se nomme `db`. Utilisez l’URL interne configurée par Compose ; `localhost` désignerait le conteneur API lui-même.
+
+### Le port 3000 ou 5432 est déjà utilisé
+
+Arrêtez le programme qui utilise le port, ou modifiez le port à gauche des deux-points dans `docker-compose.dev.yml`. Par exemple, `3001:3000` rend l’API accessible sur `http://localhost:3001`.
+
+### Les changements de fichiers ne sont pas détectés
+
+Le Compose de développement active déjà le polling, ce qui aide particulièrement avec Docker Desktop sous Windows et macOS. Redémarrez au besoin :
+
+```powershell
+docker compose -f docker-compose.dev.yml restart api
+```
+
+### Repartir avec une base vide
+
+Cette opération supprime les données locales de PostgreSQL. Vérifiez que vous n’avez rien à conserver avant de l’exécuter :
+
+```powershell
+docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml up --build
+```
+
+## Liens utiles
+
+- [Documentation NestJS](https://docs.nestjs.com/)
+- [Documentation Docker Compose](https://docs.docker.com/compose/)
+- [Documentation Drizzle](https://orm.drizzle.team/docs/overview)
+- [Documentation PostgreSQL](https://www.postgresql.org/docs/)
