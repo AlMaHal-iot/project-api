@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:18-alpine
-    container_name: maelys-project-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: devuser
@@ -10,30 +9,60 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      -  pgdata_dev:/var/lib/postgresql
+      # postgres:18 utilise un PGDATA versionné sous /var/lib/postgresql.
+      - pgdata_dev:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U devuser -d m-projet-db"]
       interval: 5s
+      timeout: 5s
       retries: 5
+      start_period: 5s
 
   api:
     build:
       context: ./api
       dockerfile: Dockerfile.dev
-    container_name: maelys-project-api
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "3000:3000"
-    env_file:
-      - ./api/.env.local
+    environment:
+      # Dans Docker, PostgreSQL est joignable via le nom du service, pas localhost.
+      DATABASE_URL: postgresql://devuser:devpassword@db:5432/m-projet-db
+      PORT: 3000
+      # Les événements de fichiers des bind mounts sont parfois perdus par Docker
+      # Desktop sous Windows/macOS. Le polling rend le watch fiable.
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: 500
+      WATCHPACK_POLLING: "true"
+      WATCHPACK_POLLING_INTERVAL: 500
     volumes:
-      # Synchronise ton code local avec le conteneur en temps réel
       - ./api:/app
-      # Empêche ton dossier node_modules local (souvent vide ou Windows) d'écraser celui du conteneur Linux
-      - /app/node_modules
+      # Les dépendances restent installées dans un volume Linux, hors du bind mount.
+      - api_node_modules:/app/node_modules
+
+  # Lance avec : docker compose -f docker-compose.dev.yml --profile tools up drizzle-studio
+  drizzle-studio:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.dev
+    profiles: [tools]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "4983:4983"
+    env_file:
+      - ./api/.env
+    environment:
+      DATABASE_URL: postgresql://devuser:devpassword@db:5432/m-projet-db
+    volumes:
+      - ./api:/app
+      - api_node_modules:/app/node_modules
+    command: ["pnpm", "exec", "drizzle-kit", "studio", "--host=0.0.0.0", "--port=4983"]
 
 volumes:
   pgdata_dev:
+  api_node_modules:
