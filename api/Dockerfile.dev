@@ -1,7 +1,7 @@
 FROM node:24-alpine
 
-# OpenSSL pour Prisma + activation de Corepack pour avoir pnpm nativement
-RUN apk add --no-cache openssl && corepack enable
+# Activation de Corepack pour avoir pnpm nativement
+RUN corepack enable
 
 WORKDIR /app
 
@@ -10,10 +10,6 @@ COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml ./
 
 # Installation rapide via pnpm
 RUN pnpm install
-
-# Copie du schéma Prisma (s'il existe déjà) pour générer le client TypeScript
-COPY ./src/prisma ./src/prisma/
-RUN pnpm prisma generate || true
 
 EXPOSE 3000
 
