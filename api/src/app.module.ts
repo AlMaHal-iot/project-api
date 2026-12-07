@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { DrizzleModule } from '@nestjs/drizzle';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 
 @Module({
@@ -11,8 +11,11 @@ import { drizzle } from 'drizzle-orm/node-postgres';
       isGlobal: true,
     }),
     DrizzleModule.forRootAsync({
-      useFactory: () => ({
-        db: drizzle(process.env.DATABASE_URL!),
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        drizzle,
+        // getOrThrow : l'application refuse de démarrer si la variable est absente
+        connection: config.getOrThrow<string>('DATABASE_URL'),
       }),
     }),
   ],
